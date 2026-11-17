@@ -310,6 +310,7 @@ const ROLES = {
 const MENU = [
   { group: '운영' },
   { id: 'dash', label: '대시보드', icon: 'chart', perm: { super: 'full', ops: 'part', mate: 'self' } },
+  { id: 'perf', label: '퍼포먼스', icon: 'gauge', perm: { super: 'full', ops: 'part', mate: null } },
   { id: 'pipe', label: '상담·리드·계약', icon: 'receipt', perm: { super: 'full', ops: 'full', mate: 'self' } },
   { id: 'consult', label: '메이트 상담', icon: 'headset', perm: { super: 'full', ops: 'full', mate: 'self' }, badge: true },
   { id: 'members', label: '회원 관리', icon: 'user', perm: { super: 'full', ops: 'part', mate: 'self' } },
@@ -462,13 +463,14 @@ function openDrawer(html) { $('drawer').innerHTML = html; $('drawer').classList.
 function openModal(html) { $('modal').innerHTML = html; $('modal').classList.add('on'); $('scrim').classList.add('on'); hydrateIcons(); }
 function closeAll() { $('drawer').classList.remove('on'); $('modal').classList.remove('on'); $('scrim').classList.remove('on'); }
 const roleNote = t => `<div class="notice gray">${ic('lock', 20)}<span>${t}</span></div>`;
+const dayLabel = i => i < 6 ? '9.' + (25 + i) : '10.' + String(i - 5).padStart(2, '0');
 const kpi = (label, v, unit, d, icon, tone) => `<div class="card kpi"><div class="k"><span class="badge" style="background:var(--${tone}-soft);color:var(--${tone === 'primary' ? 'primary' : tone})">${ic(icon, 22)}</span>${label}</div><div class="v num">${v}<small>${unit}</small></div>${d ? `<div class="d ${d[0] === '-' ? 'down' : 'up'}">${d}</div>` : ''}</div>`;
 
 /* ── 대시보드 ───────────────────────── */
 PAGES.dash = () => {
   const days = [14, 18, 11, 22, 19, 25, 28, 21, 30, 26, 33, 29, 36, 41];
   const max = Math.max(...days);
-  const bars = `<div class="bars">${days.map((d, i) => `<div class="b ${i === days.length - 1 ? 'hi' : ''}"><i style="height:${d / max * 100}%"></i><span>${i === days.length - 1 ? '오늘' : (9 + Math.floor((i + 25) / 30)) + '.' + String(((i + 24) % 30) + 1).padStart(2, '0')}</span></div>`).join('')}</div>`;
+  const bars = `<div class="bars">${days.map((d, i) => `<div class="b ${i === days.length - 1 ? 'hi' : ''}"><i style="height:${d / max * 100}%"></i><span>${i === days.length - 1 ? '오늘' : dayLabel(i)}</span></div>`).join('')}</div>`;
   const fun = [['가입', 412, 100], ['상담 요청', 236, 57], ['견적 발송', 128, 31], ['심사 진입', 61, 15], ['계약 완료', 23, 5.6]];
   const funnel = `<div class="funnel">${fun.map(f => `<div class="row"><span>${f[0]}</span><div class="track"><i style="width:${f[2]}%"></i></div><b>${won(f[1])}</b></div>`).join('')}</div>`;
   if (S.role === 'mate') {
@@ -493,6 +495,55 @@ PAGES.dash = () => {
       <table class="tbl"><thead><tr><th>메이트</th><th>진행 중</th><th>이번 달 계약</th><th>전환율</th></tr></thead><tbody>${MATES.map(m => `<tr><td><div class="who">${av(m.name, 36)}<b>${m.name}</b></div></td><td class="num">${m.active}건</td><td class="num">${m.month}건</td><td class="num">${m.rate}%</td></tr>`).join('')}</tbody></table></div>
     <div class="card"><div class="hd"><h3>캐피탈사별 계약</h3></div><table class="tbl"><thead><tr><th>캐피탈사</th><th>계약</th><th>평균 월 납입금</th>${isSuper ? '<th>수수료</th>' : ''}</tr></thead><tbody>${[['KB캐피탈', 7, 612000, 560], ['하나캐피탈', 6, 488000, 470], ['BNK캐피탈', 5, 455000, 380], ['신한캐피탈', 3, 901000, 290], ['롯데캐피탈', 2, 571000, 140]].map(c => `<tr><td><b>${c[0]}</b></td><td class="num">${c[1]}건</td><td class="num">${won(c[2])}원</td>${isSuper ? `<td class="num">${c[3]}만원</td>` : ''}</tr>`).join('')}</tbody></table></div></div>
     ${isSuper ? '' : roleNote('운영자는 운영 지표만 볼 수 있어요. 수수료·매출은 최고관리자에게만 보여요.')}`,
+  };
+};
+
+/* ── 퍼포먼스 ───────────────────────── */
+// 금액 단위: 만원
+const CHANNELS = [
+  { n: '메타', s: '인스타그램·페이스북', cost: 480, visit: 7240, link: 148, ask: 79, deal: 7, fee: 540 },
+  { n: '네이버 검색광고', s: '파워링크·브랜드검색', cost: 360, visit: 3180, link: 96, ask: 64, deal: 7, fee: 590 },
+  { n: '구글 검색광고', s: '검색·앱 캠페인', cost: 180, visit: 1650, link: 41, ask: 25, deal: 2, fee: 150 },
+  { n: '유튜브', s: '영상 광고', cost: 150, visit: 2410, link: 28, ask: 12, deal: 1, fee: 70 },
+  { n: '카카오모먼트', s: '비즈보드', cost: 90, visit: 1120, link: 22, ask: 11, deal: 1, fee: 80 },
+  { n: '자연 유입', s: '검색·직접 방문', cost: 0, visit: 2280, link: 61, ask: 36, deal: 4, fee: 330 },
+  { n: '지인 공유', s: '견적 공유 링크', cost: 0, visit: 540, link: 16, ask: 9, deal: 1, fee: 80 },
+];
+const CAMPAIGNS = [
+  { n: '첫 차 월 30만 원대', ch: '메타', cost: 210, imp: 412000, click: 3460, link: 74 },
+  { n: '캐스퍼 빠른 출고', ch: '메타', cost: 150, imp: 296000, click: 2310, link: 46 },
+  { n: '내 차 시세 알림', ch: '메타', cost: 120, imp: 251000, click: 1470, link: 28 },
+  { n: '장기렌트 견적 비교', ch: '네이버 검색광고', cost: 220, imp: 68400, click: 1940, link: 62 },
+  { n: '리스·렌트 차이', ch: '네이버 검색광고', cost: 140, imp: 51200, click: 1240, link: 34 },
+  { n: '장기렌트 앱', ch: '구글 검색광고', cost: 180, imp: 94000, click: 1650, link: 41 },
+  { n: '이응 30초 소개', ch: '유튜브', cost: 150, imp: 318000, click: 2410, link: 28 },
+  { n: '만기 갈아타기', ch: '카카오모먼트', cost: 90, imp: 142000, click: 1120, link: 22 },
+];
+PAGES.perf = () => {
+  const isSuper = S.role === 'super';
+  const sum = k => CHANNELS.reduce((a, c) => a + c[k], 0);
+  const T = { cost: sum('cost'), visit: sum('visit'), link: sum('link'), ask: sum('ask'), deal: sum('deal'), fee: sum('fee') };
+  const pct = (a, b, d = 1) => b ? (a / b * 100).toFixed(d) + '%' : '-';
+  const per = (cost, n) => cost && n ? won(Math.round(cost * 10000 / n)) + '원' : '-';
+  const perMan = (cost, n) => cost && n ? (cost / n).toFixed(1) + '만원' : '-';
+  const roas = c => c.cost ? Math.round(c.fee / c.cost * 100) + '%' : '-';
+  const pk = (label, v, unit, d, good, icon, tone) => `<div class="card kpi"><div class="k"><span class="badge" style="background:var(--${tone}-soft);color:var(--${tone})">${ic(icon, 22)}</span>${label}</div><div class="v num">${v}<small>${unit}</small></div><div class="d ${good == null ? 'muted' : good ? 'up' : 'down'}">${d}</div></div>`;
+  const days = [9, 12, 8, 14, 11, 16, 19, 13, 21, 17, 22, 18, 24, 27];
+  const max = Math.max(...days);
+  const bars = `<div class="bars">${days.map((d, i) => `<div class="b ${i === days.length - 1 ? 'hi' : ''}"><i style="height:${d / max * 100}%"></i><span>${i === days.length - 1 ? '오늘' : dayLabel(i)}</span></div>`).join('')}</div>`;
+  const steps = [['유입', T.visit], ['카카오 연동', T.link], ['상담 요청', T.ask], ['견적 발송', 128], ['심사 진입', 61], ['계약 완료', T.deal]];
+  const funnel = `<div class="funnel">${steps.map((s, i) => { const r = i ? s[1] / steps[i - 1][1] * 100 : 100; return `<div class="row" style="grid-template-columns:86px 1fr 128px"><span>${s[0]}</span><div class="track"><i style="width:${r}%"></i></div><b>${won(s[1])}${i ? `<span class="muted" style="font-weight:500"> · ${r.toFixed(1)}%</span>` : ''}</b></div>`; }).join('')}</div>`;
+  const chRow = (c, total) => `<tr${total ? ' style="background:var(--soft)"' : ''}><td>${total ? '<b>합계</b>' : `<div class="who"><div><b>${c.n}</b><small>${c.s}</small></div></div>`}</td><td class="num">${c.cost ? won(c.cost) + '만원' : '-'}</td><td class="num">${won(c.visit)}</td><td class="num">${won(c.link)}</td><td class="num">${pct(c.link, c.visit)}</td><td class="num">${won(c.ask)}</td><td class="num">${won(c.deal)}</td><td class="num">${per(c.cost, c.link)}</td><td class="num">${perMan(c.cost, c.deal)}</td>${isSuper ? `<td class="num">${won(c.fee)}만원</td><td class="num"><b>${roas(c)}</b></td>` : ''}</tr>`;
+  const chTable = `<table class="tbl"><thead><tr><th>채널</th><th>광고비</th><th>유입</th><th>카카오 연동</th><th>연동률</th><th>상담 요청</th><th>계약</th><th>연동당 비용</th><th>계약당 비용</th>${isSuper ? '<th>수수료</th><th>광고 수익률</th>' : ''}</tr></thead><tbody>${CHANNELS.map(c => chRow(c)).join('')}${chRow(T, true)}</tbody></table>`;
+  const cpTable = `<table class="tbl"><thead><tr><th>캠페인</th><th>채널</th><th>광고비</th><th>노출</th><th>클릭</th><th>클릭률</th><th>클릭당 비용</th><th>카카오 연동</th><th>연동당 비용</th></tr></thead><tbody>${CAMPAIGNS.map(c => `<tr><td><b>${c.n}</b></td><td class="muted">${c.ch}</td><td class="num">${won(c.cost)}만원</td><td class="num">${won(c.imp)}</td><td class="num">${won(c.click)}</td><td class="num">${pct(c.click, c.imp, 2)}</td><td class="num">${per(c.cost, c.click)}</td><td class="num">${won(c.link)}</td><td class="num">${per(c.cost, c.link)}</td></tr>`).join('')}</tbody></table>`;
+  const tab = curTab('perf', 'channel');
+  return {
+    title: '퍼포먼스', sub: '2026년 10월 · 오늘 14:30 기준',
+    right: `<select class="sel"><option>이번 달</option><option>지난 7일</option><option>지난달</option></select>`,
+    html: `<div class="grid ${isSuper ? 'g5' : 'g4'}">${pk('광고비', won(T.cost), '만원', '+8% 지난달 대비', null, 'won', 'orange')}${pk('유입', won(T.visit), '명', '+21%', true, 'user', 'primary')}${pk('카카오 연동', won(T.link), '명', '+18%', true, 'chat', 'cyan')}${pk('계약당 광고비', (T.cost / T.deal).toFixed(1), '만원', '-6.2만원', true, 'check', 'purple')}${isSuper ? pk('광고 수익률', Math.round(T.fee / T.cost * 100), '%', '+9%p', true, 'gauge', 'primary') : ''}</div>
+    <div class="grid g21"><div class="card"><div class="hd"><h3>일별 카카오 연동</h3><div class="grow"></div><span class="pill p-blue">최근 14일</span></div>${bars}</div>
+    <div class="card"><div class="hd"><h3>전환 단계</h3><div class="grow"></div><span class="pill p-gray">이전 단계 대비</span></div>${funnel}</div></div>
+    <div class="card tbl-wrap"><div class="hd">${tabs('perf', [['channel', '채널별'], ['campaign', '캠페인별']])}</div>${tab === 'channel' ? chTable : cpTable}</div>`,
   };
 };
 
@@ -665,6 +716,7 @@ PAGES.audit = () => {
     ['콘텐츠 관리', ['full', '편집'], ['full', '편집'], ['none', '숨김']],
     ['푸시·알림톡', ['full', '전체 발송'], ['full', '전체 발송'], ['self', '담당 고객 개별']],
     ['통계', ['full', '전체 · 매출 포함'], ['part', '운영 지표'], ['self', '본인 실적', true]],
+    ['퍼포먼스', ['full', '전체 · 광고 수익률 포함'], ['part', '수수료·광고 수익률 제외'], ['none', '숨김']],
     ['권한·접속 로그', ['full', '전체'], ['none', '숨김'], ['none', '숨김'], true],
   ];
   const cell = c => `<span class="lv ${c[0]}">${c[1]}</span>${c[2] ? '<span class="review">확인 필요</span>' : ''}`;

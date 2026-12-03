@@ -153,6 +153,12 @@ footer .disc{margin-bottom:10px}
 .sheet .r .t em{font-style:normal;background:#1A1A1A;color:#FFE477;font-size:11px;font-weight:800;border-radius:99px;padding:3px 9px;flex-shrink:0}
 .sheet .r .v{color:#111;font-size:31px;font-weight:800;margin-top:4px}
 .sheet .r .v span{font-size:17px}
+.sheet{transition:transform .32s cubic-bezier(.2,.8,.2,1),filter .32s;touch-action:pan-y}
+.sheet.c1{background:radial-gradient(120% 90% at 85% 0%,#E9F4FF 0%,rgba(233,244,255,0) 55%),linear-gradient(180deg,#D7E9FF 0%,#BFDAFF 100%)}
+.sheet.c2{background:radial-gradient(120% 90% at 85% 0%,#FFEDEF 0%,rgba(255,237,239,0) 55%),linear-gradient(180deg,#FFDCE2 0%,#FFC6D0 100%)}
+.sheet .dots{position:absolute;right:44px;top:28px;display:flex;gap:5px}
+.sheet .dots i{width:6px;height:6px;border-radius:50%;background:rgba(0,0,0,.18)}
+.sheet .dots i.on{width:16px;border-radius:3px;background:#1A1A1A}
 .sheet .home{position:absolute;right:40px;top:58px;width:46px;height:46px;border-radius:50%;background:#1A1A1A;box-shadow:0 6px 12px rgba(0,0,0,.18)}
 .sheet .home::after{content:"";position:absolute;left:15px;top:16px;width:11px;height:11px;border-top:2.6px solid #FFE477;border-right:2.6px solid #FFE477;transform:rotate(45deg)}
 .toast{position:absolute;left:50%;bottom:170px;transform:translateX(-50%) translateY(10px);background:rgba(17,17,17,.92);color:#fff;font-size:13px;font-weight:500;padding:10px 16px;border-radius:12px;opacity:0;transition:.2s;z-index:30;white-space:nowrap;pointer-events:none}
@@ -202,7 +208,7 @@ footer .disc{margin-bottom:10px}
   const BRANDS = Object.keys(brandCount).sort((a, b) => brandCount[b] - brandCount[a]);
   const CTABS = [['all', '전체'], ['domestic', '국산차'], ['import', '수입차'], ['ev', '전기차'], ['hybrid', 'HYBRID']];
 
-  const S = { tab: 'cars', filter: 'all', brand: '', q: '', sort: 'asc', car: null, data: null, lu: 0, trim: 0, t: 60, p: 0, k: '2', prod: 'rent', more: false, picked: null, recent: null, chat: [], typing: false };
+  const S = { tab: 'cars', filter: 'all', brand: '', q: '', sort: 'asc', car: null, data: null, lu: 0, trim: 0, t: 60, p: 0, k: '2', prod: 'rent', more: false, picked: null, recents: [], ri: 0, chat: [], typing: false };
   const gi = () => TS.indexOf(S.t) * 16 + KS.indexOf(S.k) * 4 + PS.indexOf(S.p);
   const curTrim = () => S.data && S.data.lus && S.data.lus[S.lu] && S.data.lus[S.lu].trims[S.trim];
   function quotes(tr, prod, idx) { const g = tr && tr[prod === 'rent' ? 'r' : 'l']; if (!g) return []; return (g[idx] || []).map(([c, m]) => ({ c: S.data.caps[c], m: m * 10 })); }
@@ -231,7 +237,11 @@ footer .disc{margin-bottom:10px}
   }
   function remember() {   // 하단 포스트잇용 '최근 본 견적'
     const tr = curTrim(); if (!tr) return; const l = quotes(tr, S.prod, gi());
-    S.recent = l.length ? { id: S.car.id, lu: S.lu, trim: S.trim, t: S.t, p: S.p, k: S.k, prod: S.prod, label: `${S.car.name} · ${S.prod === 'rent' ? '장기렌트' : '리스'} ${S.t / 12}년`, m: l[0].m } : S.recent;
+    if (!l.length) return;
+    const r = { id: S.car.id, lu: S.lu, trim: S.trim, t: S.t, p: S.p, k: S.k, prod: S.prod, label: `${S.car.name} · ${S.prod === 'rent' ? '장기렌트' : '리스'} ${S.t / 12}년`, m: l[0].m };
+    const old = S.recents.find(x => x.id === r.id);
+    r.c = old ? old.c : [0, 1, 2].find(c => !S.recents.some(x => x !== old && x.c === c)) ?? 0;   // 카드 색은 차마다 고정
+    S.recents = [r, ...S.recents.filter(x => x !== old)].slice(0, 3); S.ri = 0;
   }
 
   // ---------- 차량 ----------
@@ -400,9 +410,20 @@ footer .disc{margin-bottom:10px}
 
   // ---------- 그리기 ----------
   function sheet() {
-    if (S.tab !== 'cars' || S.car || !S.recent) return '';
-    const r = S.recent;
-    return `<button class="sheet" data-recent aria-label="최근 본 견적 열기"><span class="brand">my eeung</span><div class="r"><div class="t"><em>최근 본 견적</em>${esc(r.label)}</div><div class="v num">월 ${won(r.m)}<span>원~</span></div></div><span class="home"></span></button>`;
+    if (S.tab !== 'cars' || S.car || !S.recents.length) return '';
+    const n = S.recents.length;
+    return S.recents.map((r, i) => `<button class="sheet c${r.c}" data-recent="${i}" style="${pose(i)}" aria-label="최근 본 견적 열기"><span class="brand">my eeung</span><div class="r"><div class="t"><em>최근 본 견적</em>${esc(r.label)}</div><div class="v num">월 ${won(r.m)}<span>원~</span></div></div>${n > 1 ? `<span class="dots">${S.recents.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</span>` : ''}<span class="home"></span></button>`).join('');
+  }
+  // 최근 본 견적 카드 겹침: 지금 카드가 맨 위, 나머지는 뒤에서 위로 살짝 비켜 보임
+  function pose(i) {
+    const k = i - S.ri, d = Math.abs(k);
+    if (k === 0) return 'z-index:8;transform:rotate(-2.4deg)';
+    return `z-index:${8 - d};transform:translate(${k * 10}px,${-14 * d}px) rotate(${(k < 0 ? -5.2 : 1.2) * d}deg) scale(${1 - 0.035 * d});filter:brightness(${1 - 0.05 * d})`;
+  }
+  function flip(dir) {
+    const n = S.recents.length, ri = Math.max(0, Math.min(n - 1, S.ri + dir)); if (ri === S.ri) return;
+    S.ri = ri;
+    document.querySelectorAll('#bottom .sheet').forEach((el, i) => { el.style.cssText = pose(i); el.querySelectorAll('.dots i').forEach((dot, j) => dot.classList.toggle('on', j === i)); });
   }
   function inbar() {
     if (S.tab !== 'chat') return '';
@@ -430,7 +451,7 @@ footer .disc{margin-bottom:10px}
     if (d.tab) { if (location.hash === '#maker') history.replaceState(null, '', location.pathname + location.search); if (d.tab === 'cars' && S.tab === 'cars' && S.car) { history.back(); return; } S.tab = d.tab; render(true); if (S.tab === 'chat') { scrollEnd(); if (C && L.unread) { readNow(); dotTab(); } } return; }
     if (d.filter) { S.filter = d.filter; S.brand = ''; return render(true); }
     if (d.car) { S.listY = $('screen').scrollTop; history.pushState({ v: 'detail' }, ''); openCar(cars.find(c => c.id === d.car)); return; }
-    if ('recent' in d) { const r = S.recent, c = cars.find(x => x.id === r.id); S.listY = $('screen').scrollTop; history.pushState({ v: 'detail' }, ''); Object.assign(S, { lu: r.lu, trim: r.trim, t: r.t, p: r.p, k: r.k, prod: r.prod }); openCar(c, true); return; }
+    if ('recent' in d) { if (swiped) return; const r = S.recents[S.ri], c = cars.find(x => x.id === r.id); S.listY = $('screen').scrollTop; history.pushState({ v: 'detail' }, ''); Object.assign(S, { lu: r.lu, trim: r.trim, t: r.t, p: r.p, k: r.k, prod: r.prod }); openCar(c, true); return; }
     if ('back' in d) { history.back(); return; }
     if (d.trim) { S.trim = +d.trim; S.more = false; remember(); return render(); }
     if (d.prod) { S.prod = d.prod; remember(); return render(); }
@@ -460,6 +481,14 @@ footer .disc{margin-bottom:10px}
     S.q = e.target.value; clearTimeout(qT);
     qT = setTimeout(() => { const pos = e.target.selectionStart; render(); const el = $('q'); el.focus(); el.setSelectionRange(pos, pos); }, 200);
   });
+  // 최근 본 견적: 좌우로 밀면 앞뒤 견적
+  let sx = null, sy = 0, swiped = false;
+  document.addEventListener('pointerdown', e => { if (e.target.closest('#bottom .sheet')) { sx = e.clientX; sy = e.clientY; swiped = false; } });
+  document.addEventListener('pointerup', e => {
+    if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { swiped = true; flip(dx < 0 ? 1 : -1); setTimeout(() => { swiped = false; }, 350); }
+  });
+  document.addEventListener('pointercancel', () => { sx = null; });
   // 상세를 열면 '최근 본 견적'을 남김
   const _open = openCar; openCar = async (c, keep) => { await _open(c, keep); remember(); };
   window.addEventListener('popstate', () => { if (S.car) { S.car = null; S.data = null; S.tab = 'cars'; render(); $('screen').scrollTop = S.listY || 0; } });

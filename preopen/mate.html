@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>이응 상담</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* 이응 가오픈 상담사 화면 — 고객 체험판(index.html)과 같은 색·글꼴 */
+:root{--ink:#111;--g1:#86868B;--g2:#C7C7CC;--line:#EDEDF0;--bg:#EFEFF1;--blue:#2563FF;--soft:#F4F5F8;--red:#FF3B30;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.num{font-family:Inter,"Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.app{height:100dvh;display:flex;flex-direction:column}
+.top{flex-shrink:0;height:64px;display:flex;align-items:center;gap:12px;padding:0 24px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.05);z-index:2}
+.top .lg{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:900;letter-spacing:-.5px}
+.top .lg svg{width:30px;height:28px}
+.top .me{margin-left:auto;font-size:15px;color:#3A3A3C;font-weight:500}
+.top .out{font-size:14px;font-weight:700;border:1.5px solid #E2E2E6;border-radius:18px;padding:8px 14px}
+.main{flex:1;display:grid;grid-template-columns:380px 1fr;min-height:0}
+/* 목록 */
+.side{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.fl{display:flex;gap:8px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
+.fl button{height:38px;padding:0 16px;border-radius:19px;background:var(--soft);font-size:14.5px;font-weight:700;color:#3A3A3C}
+.fl button.on{background:#000;color:#fff}
+.fl button em{font-style:normal;margin-left:4px;color:var(--red)}
+.fl button.on em{color:#FF8A80}
+.list{flex:1;overflow-y:auto}
+.it{display:flex;gap:12px;width:100%;padding:18px 20px;border-bottom:1px solid var(--line);align-items:flex-start}
+.it.on{background:#F2F6FF}
+.it .av{width:46px;height:46px;border-radius:50%;background:#E6E9F2;color:#3A3A3C;font-weight:900;font-size:17px;display:grid;place-items:center;flex-shrink:0}
+.it .bd{flex:1;min-width:0}
+.it .l1{display:flex;align-items:center;gap:8px}
+.it .l1 b{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .l1 i{font-style:normal;font-size:12px;font-weight:700;color:var(--blue);background:#EAF1FF;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.it .l1 span{margin-left:auto;font-size:12.5px;color:var(--g1);white-space:nowrap}
+.it .l2{display:flex;align-items:center;gap:8px;margin-top:5px}
+.it .l2 p{flex:1;font-size:14px;color:#55555A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .l2 .n{width:10px;height:10px;border-radius:50%;background:var(--red);flex-shrink:0}
+.empty{padding:40px 24px;color:var(--g1);font-size:15px;text-align:center;line-height:1.7}
+/* 대화 */
+.conv{display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.ch{flex-shrink:0;display:flex;align-items:center;gap:12px;padding:16px 24px;background:#fff;border-bottom:1px solid var(--line)}
+.ch .bk{display:none;font-size:15px;font-weight:700}
+.ch b{font-size:18px;font-weight:900}
+.ch small{font-size:13.5px;color:var(--g1);margin-left:4px}
+.msgs{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+.day{align-self:center;font-size:12.5px;color:var(--g1);background:rgba(0,0,0,.05);border-radius:99px;padding:4px 12px;margin:6px 0}
+.row{display:flex;align-items:flex-end;gap:8px}
+.row.me{flex-direction:row-reverse}
+.bb{max-width:62%;font-size:15.5px;line-height:1.6;padding:12px 16px;border-radius:18px;white-space:pre-wrap;word-break:break-word;background:#fff;border-top-left-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.row.me .bb{background:var(--blue);color:#fff;border-top-left-radius:18px;border-top-right-radius:6px}
+.tm{font-size:11.5px;color:var(--g1);white-space:nowrap;text-align:right;line-height:1.4}
+.tm b{display:block;color:var(--blue);font-weight:700}
+.who{font-size:12.5px;color:var(--g1);margin-bottom:-4px}
+.row.me + .who,.who.r{align-self:flex-end}
+.qc{max-width:62%;background:#fff;border-radius:18px;border-top-left-radius:6px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.qc .eb{font-size:12.5px;font-weight:800;color:var(--blue)}
+.qc b{display:block;font-size:17px;font-weight:800;margin-top:4px}
+.qc p{font-size:14px;color:#55555A;margin-top:3px}
+.qc .v{font-size:24px;font-weight:800;margin-top:6px}
+.qc .tx{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:14.5px;color:#111}
+.inb{flex-shrink:0;display:flex;gap:10px;align-items:flex-end;padding:14px 24px 18px;background:#fff;border-top:1px solid var(--line)}
+.inb textarea{flex:1;min-height:50px;max-height:160px;resize:none;border:0;border-radius:16px;background:var(--soft);padding:14px 16px;font:inherit;font-size:15.5px;line-height:1.5;outline:0}
+.inb .send{height:50px;padding:0 22px;border-radius:16px;background:var(--blue);color:#fff;font-size:15.5px;font-weight:700;flex-shrink:0}
+.inb .send:disabled{opacity:.4;cursor:default}
+.none{flex:1;display:grid;place-items:center;color:var(--g1);font-size:16px}
+/* 로그인 */
+.login{max-width:420px;margin:10vh auto 0;background:#fff;border-radius:22px;padding:34px 30px;box-shadow:0 10px 26px rgba(0,0,0,.07)}
+.login h1{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;letter-spacing:-.5px}
+.login h1 svg{width:34px;height:32px}
+.login p{font-size:14.5px;color:#55555A;margin-top:8px;line-height:1.6}
+.login label{display:block;font-size:14px;font-weight:700;color:#3A3A3C;margin-top:20px}
+.login input{width:100%;height:52px;border-radius:14px;border:0;background:var(--soft);padding:0 16px;font:inherit;font-size:16px;margin-top:8px}
+.login .go{width:100%;height:56px;border-radius:14px;background:#000;color:#fff;font-size:17px;font-weight:700;margin-top:26px;text-align:center}
+.login .err{color:var(--red);font-size:14px;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:rgba(17,17,17,.92);color:#fff;font-size:14px;padding:12px 18px;border-radius:12px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (max-width:820px){
+  .main{grid-template-columns:1fr}
+  .main.open .side{display:none}.main:not(.open) .conv{display:none}
+  .ch .bk{display:block}.top{padding:0 16px}.bb,.qc{max-width:80%}.msgs{padding:18px 14px}.inb{padding:12px 14px 16px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast"></div>
+<script src="vendor/supabase.js"></script>
+<script src="chat-config.js"></script>
+<script src="chat.js"></script>
+<script>
+// 상담사 화면 — 가오픈 체험판 고객이 보낸 상담 채팅을 받고 답함. 모든 상담사가 전체 방을 봄(담당 이름은 고객 링크의 ?n=)
+(function () {
+  'use strict';
+  const C = window.IeungChat, $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const won = n => Math.round(n).toLocaleString('ko-KR');
+  const hhmm = iso => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  const dayOf = iso => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
+  const when = iso => { const d = new Date(iso); return d.toDateString() === new Date().toDateString() ? hhmm(iso) : d.toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }); };
+  const LOGO = '<svg viewBox="-13 -14 128 122" aria-hidden="true"><path d="M60.9,0 C76,0 92,13 98,29 C102,41 101,57 96.5,68 C91,83 73,94.5 50,94 C28,93.5 11,85 4,69 C-0.5,58 -1,42 4.5,30.5 C10,18.5 21,10.5 35,6.5 C44,4 51.5,0 60.9,0 Z" fill="#428EF0"/><ellipse cx="47" cy="59.7" rx="2.4" ry="3.9" fill="#0A1021"/><ellipse cx="62.8" cy="59.1" rx="2.4" ry="3.9" fill="#0A1021"/><path d="M42.5,70 Q54,77.5 65.5,68.6" stroke="#0A1021" stroke-width="3.9" fill="none" stroke-linecap="round"/><circle cx="42.3" cy="70" r="2.9" fill="#0A1021"/></svg>';
+  let tT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => t.classList.remove('on'), 2000); };
+
+  const S = { me: null, rooms: [], cur: null, msgs: {}, filter: 'all', off: null, sending: false, err: '' };
+  const label = r => r.customer_label || '고객 ' + String(r.id).replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase();
+  const unread = r => r.last_sender === 'customer' && r.last_at > r.mate_read_at;
+  const mine = r => r.mate_id === S.me.id || (!!r.mate_name && r.mate_name === S.me.name);
+
+  // ---------- 로그인 ----------
+  function viewLogin(msg) {
+    $('app').innerHTML = `<form class="login" id="lf"><h1>${LOGO}이응 상담</h1><p>가오픈 체험판 고객 상담 화면. 상담사 계정으로 로그인 필요.</p>
+      <label for="em">이메일</label><input id="em" type="email" autocomplete="username" required>
+      <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password" required>
+      <button class="go">로그인</button>${msg ? `<div class="err">${esc(msg)}</div>` : ''}</form>`;
+    $('lf').onsubmit = async e => {
+      e.preventDefault();
+      if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+      try { const m = await C.signIn($('em').value.trim(), $('pw').value); start(m); }
+      catch (er) { viewLogin('이메일 또는 비밀번호 확인 필요'); }
+    };
+  }
+  async function start(m) {
+    if (!m) return viewLogin();
+    if (m.notMate) { await C.signOut(); return viewLogin('상담사로 등록되지 않은 계정임. 관리자에게 등록 요청 필요'); }
+    S.me = m;
+    try { S.rooms = await C.rooms(); } catch (e) { S.rooms = []; toast('목록을 불러오지 못함'); }
+    if (S.off) S.off();
+    S.off = C.listen(null, onMsg, onRoom);
+    shell(); drawList(); drawConv();
+  }
+
+  // ---------- 실시간 ----------
+  function onMsg(m) {
+    const arr = S.msgs[m.room_id];
+    if (arr && !arr.some(x => x.id === m.id)) arr.push(m);
+    if (m.sender === 'customer') {
+      if (S.cur === m.room_id && !document.hidden) C.read(m.room_id).catch(() => {});
+      else if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        const r = S.rooms.find(x => x.id === m.room_id);
+        try { new Notification('이응 상담 · ' + (r ? label(r) : '새 고객'), { body: m.kind === 'quote' ? '[견적] ' + m.body : m.body, tag: m.room_id }); } catch (e) {}
+      }
+    }
+    if (S.cur === m.room_id) drawMsgs(true);
+  }
+  function onRoom(r) {
+    const i = S.rooms.findIndex(x => x.id === r.id);
+    if (i < 0) S.rooms.push(r); else S.rooms[i] = Object.assign({}, S.rooms[i], r);
+    S.rooms.sort((a, b) => b.last_at.localeCompare(a.last_at));
+    drawList(); if (S.cur === r.id) { drawHead(); drawMsgs(false); }
+    title();
+  }
+  const title = () => { const n = S.rooms.filter(unread).length; document.title = (n ? `(${n}) ` : '') + '이응 상담'; };
+
+  // ---------- 화면 ----------
+  function shell() {
+    $('app').innerHTML = `<div class="top"><div class="lg">${LOGO}이응 상담</div><span class="me">${esc(S.me.name)} 메이트</span><button class="out" id="out">로그아웃</button></div>
+      <div class="main" id="main"><aside class="side"><div class="fl" id="fl"></div><div class="list" id="list"></div></aside><section class="conv" id="conv"></section></div>`;
+    $('out').onclick = async () => { if (S.off) S.off(); await C.signOut(); S.me = null; S.cur = null; viewLogin(); };
+  }
+  function drawList() {
+    if (!$('list')) return;
+    const n = { all: S.rooms.length, unread: S.rooms.filter(unread).length, mine: S.rooms.filter(mine).length };
+    $('fl').innerHTML = [['all', '전체'], ['unread', '안 읽음'], ['mine', '내 고객']].map(([k, l]) => `<button class="${S.filter === k ? 'on' : ''}" data-f="${k}">${l}${k === 'unread' && n.unread ? `<em>${n.unread}</em>` : ''}</button>`).join('');
+    const list = S.rooms.filter(r => S.filter === 'all' || (S.filter === 'unread' ? unread(r) : mine(r)));
+    $('list').innerHTML = list.length ? list.map(r => `<button class="it${S.cur === r.id ? ' on' : ''}" data-room="${esc(r.id)}"><span class="av">${esc(label(r)[0])}</span><span class="bd">
+      <span class="l1"><b>${esc(label(r))}</b>${r.mate_name ? `<i>담당 ${esc(r.mate_name)}</i>` : ''}<span>${when(r.last_at)}</span></span>
+      <span class="l2"><p>${esc(r.last_text || '아직 메시지 없음')}</p>${unread(r) ? '<span class="n" aria-label="안 읽음"></span>' : ''}</span></span></button>`).join('')
+      : `<div class="empty">${S.filter === 'all' ? '아직 들어온 상담 없음.<br>고객이 체험판 상담 탭에서 메시지를 보내면 여기에 표시됨.' : '해당하는 상담 없음'}</div>`;
+    title();
+  }
+  function drawHead() {
+    const r = S.rooms.find(x => x.id === S.cur); if (!r || !$('chh')) return;
+    $('chh').innerHTML = `<button class="bk" id="bk">← 목록</button><b>${esc(label(r))}</b><small>${r.mate_name ? '담당 ' + esc(r.mate_name) + ' · ' : ''}${dayOf(r.created_at)} 시작</small>`;
+    $('bk').onclick = () => { S.cur = null; $('main').classList.remove('open'); drawList(); drawConv(); };
+  }
+  async function drawConv() {
+    const cv = $('conv'); if (!cv) return;
+    if (!S.cur) { cv.innerHTML = '<div class="none">왼쪽에서 상담을 선택</div>'; return; }
+    cv.innerHTML = `<div class="ch" id="chh"></div><div class="msgs" id="msgs"></div>
+      <form class="inb" id="inb"><textarea id="tx" rows="1" placeholder="답변 입력" maxlength="2000"></textarea><button class="send" id="sd">보내기</button></form>`;
+    drawHead();
+    const room = S.cur;
+    if (!S.msgs[room]) { try { S.msgs[room] = await C.messages(room); } catch (e) { S.msgs[room] = []; toast('메시지를 불러오지 못함'); } }
+    if (S.cur !== room) return;
+    drawMsgs(true);
+    C.read(room).catch(() => {});
+    const tx = $('tx');
+    tx.oninput = () => { tx.style.height = 'auto'; tx.style.height = Math.min(tx.scrollHeight, 160) + 'px'; };
+    tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('inb').requestSubmit(); } };
+    $('inb').onsubmit = async e => {
+      e.preventDefault(); const body = tx.value.trim(); if (!body || S.sending) return;
+      S.sending = true; $('sd').disabled = true;
+      try { const m = await C.send(room, body, 'text'); const a = S.msgs[room]; if (!a.some(x => x.id === m.id)) a.push(m); tx.value = ''; tx.oninput(); drawMsgs(true); }
+      catch (er) { toast('보내지 못함. 다시 시도 필요'); }
+      S.sending = false; $('sd').disabled = false; tx.focus();
+    };
+    tx.focus();
+  }
+  function drawMsgs(toEnd) {
+    const box = $('msgs'), r = S.rooms.find(x => x.id === S.cur); if (!box || !r) return;
+    const a = (S.msgs[S.cur] || []).slice().sort((x, y) => x.id - y.id), mineMsgs = a.filter(m => m.sender === 'mate'), last = mineMsgs[mineMsgs.length - 1];
+    let day = '', prev = '';
+    const y = box.scrollTop, near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+    box.innerHTML = a.length ? a.map(m => {
+      let h = ''; const d = dayOf(m.created_at); if (d !== day) { day = d; prev = ''; h += `<div class="day">${esc(d)}</div>`; }
+      const me = m.sender === 'mate';
+      if (prev !== m.sender) h += `<div class="who${me ? ' r' : ''}">${esc(me ? (m.sender_name || '메이트') + ' 메이트' : label(r))}</div>`;
+      prev = m.sender;
+      const q = m.kind === 'quote' && m.quote;
+      const bub = q ? `<div class="qc"><div class="eb">고객이 보낸 견적</div><b>${esc(q.car)} ${esc(q.trim)}</b><p>${esc(q.prod)} · ${q.t / 12}년 · 선납 ${esc(q.p)}% · 연 ${esc(q.k)}만km</p><div class="v num">월 ${won(q.m)}원</div><p>최저 ${esc(q.cap)}</p><div class="tx">${esc(m.body)}</div></div>` : `<div class="bb">${esc(m.body)}</div>`;
+      const read = me && m === last && m.created_at <= r.customer_read_at;
+      return h + `<div class="row${me ? ' me' : ''}">${bub}<span class="tm">${read ? '<b>읽음</b>' : ''}${hhmm(m.created_at)}</span></div>`;
+    }).join('') : '<div class="none">메시지 없음</div>';
+    if (toEnd || near) box.scrollTop = box.scrollHeight; else box.scrollTop = y;
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.f) { S.filter = b.dataset.f; drawList(); }
+    if (b.dataset.room) { S.cur = b.dataset.room; $('main').classList.add('open'); drawList(); drawConv(); }
+  });
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || !S.me) return;
+    try { S.rooms = await C.rooms(); drawList(); if (S.cur) { S.msgs[S.cur] = await C.messages(S.cur); drawHead(); drawMsgs(false); C.read(S.cur).catch(() => {}); } } catch (e) {}
+  });
+
+  if (!C) { $('app').innerHTML = `<div class="login"><h1>${LOGO}이응 상담</h1><p>채팅 서버 설정 필요 (chat-config.js에 Supabase 주소·공개 키 입력).</p></div>`; return; }
+  C.session().then(start, () => viewLogin());
+})();
+</script>
+</body>
+</html>

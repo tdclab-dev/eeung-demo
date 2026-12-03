@@ -98,7 +98,7 @@ a{color:inherit;text-decoration:none}
 .chat-h small i{width:6px;height:6px;border-radius:50%;background:#30D158}
 .chat-h .new{margin-left:auto;font-size:13px;font-weight:700;border:1.5px solid #E2E2E6;border-radius:16px;padding:6px 12px;background:#fff}
 .msgs{padding:16px 14px 170px;display:flex;flex-direction:column;gap:10px}
-.m{max-width:82%;font-size:14.5px;line-height:1.55;padding:11px 14px;border-radius:18px;white-space:pre-line}
+.m{word-break:keep-all;max-width:82%;font-size:14.5px;line-height:1.55;padding:11px 14px;border-radius:18px;white-space:pre-line}
 .m.bot{align-self:flex-start;background:#fff;border-top-left-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
 .m.me{align-self:flex-end;background:var(--blue);color:#fff;border-top-right-radius:6px}
 .m.sys{align-self:center;font-size:12px;color:var(--g1);background:none;padding:2px}
@@ -122,6 +122,7 @@ a{color:inherit;text-decoration:none}
 .inbar{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px 18px;display:flex;flex-direction:column;gap:8px;z-index:6}
 .inbar form{display:flex;gap:8px}
 .inbar input{flex:1;height:44px;border-radius:22px;border:0;background:var(--soft);padding:0 16px;font:inherit;font-size:14.5px;outline:0;min-width:0}
+.inbar .kk{height:50px;border-radius:14px;background:#FEE500;color:#191919;font:inherit;font-size:15.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .inbar .send{width:44px;height:44px;border-radius:50%;background:var(--blue);display:grid;place-items:center;flex-shrink:0}
 .qk{display:flex;gap:8px;overflow-x:auto;padding:0 2px;scrollbar-width:none}
 .qk::-webkit-scrollbar{display:none}
@@ -182,9 +183,6 @@ footer .disc{margin-bottom:10px}
   <div class="toast" id="toast"></div>
 </div>
 <script src="list.js"></script>
-<script src="vendor/supabase.js"></script>
-<script src="chat-config.js"></script>
-<script src="chat.js"></script>
 <script>
 // 이응 사전 체험판(가오픈) — 투데이즈카 상담 고객에게 담당자가 링크로 보내는 차량·상담 체험 화면. 디자인은 데모 V4.
 // list.js: PREOPEN_LIST = { at, cars: [[id, 차종, 국산/수입, 브랜드, 연료, 렌트 최저, 리스 최저, 사진]] } · 차종별 cars/<id>.json = { car, caps, lus: [{ n, trims: [{ n, p, r: 64칸, l: 64칸 }] }] }
@@ -208,7 +206,7 @@ footer .disc{margin-bottom:10px}
   const BRANDS = Object.keys(brandCount).sort((a, b) => brandCount[b] - brandCount[a]);
   const CTABS = [['all', '전체'], ['domestic', '국산차'], ['import', '수입차'], ['ev', '전기차'], ['hybrid', 'HYBRID']];
 
-  const S = { tab: 'cars', filter: 'all', brand: '', q: '', sort: 'asc', car: null, data: null, lu: 0, trim: 0, t: 60, p: 0, k: '2', prod: 'rent', more: false, picked: null, recents: [], ri: 0, chat: [], typing: false };
+  const S = { tab: 'cars', filter: 'all', brand: '', q: '', sort: 'asc', car: null, data: null, lu: 0, trim: 0, t: 60, p: 0, k: '2', prod: 'rent', more: false, picked: null, recents: [], ri: 0 };
   const gi = () => TS.indexOf(S.t) * 16 + KS.indexOf(S.k) * 4 + PS.indexOf(S.p);
   const curTrim = () => S.data && S.data.lus && S.data.lus[S.lu] && S.data.lus[S.lu].trims[S.trim];
   function quotes(tr, prod, idx) { const g = tr && tr[prod === 'rent' ? 'r' : 'l']; if (!g) return []; return (g[idx] || []).map(([c, m]) => ({ c: S.data.caps[c], m: m * 10 })); }
@@ -286,122 +284,38 @@ footer .disc{margin-bottom:10px}
   }
 
   // ---------- 상담 ----------
-  const FAQS = [
-    { k: /포함|비용|보험|세금/, a: '장기렌트는 차량가·취득세·보험료·자동차세·정비가 월 납입금에 들어 있어요. 리스는 보험료와 자동차세가 빠져 있어서 따로 준비하셔야 해요.' },
-    { k: /신용|등급|점수/, a: '장기렌트는 대출이 아니라서 신용점수 영향이 거의 없어요. 리스는 금융사에 따라 부채로 잡힐 수 있어요. 심사 전에 메이트가 미리 알려 드려요.' },
-    { k: /보조금|전기/, a: '네, 전기차는 보조금을 반영해 견적을 내요. 다만 금융사마다 반영 방식이 달라서, 정확한 금액은 메이트가 확인해 드려요.' },
-    { k: /보증금|선납/, a: '선납금을 내면 그만큼 월 납입금이 줄어요. 보증금은 만기에 돌려받는 돈이라 부담이 덜해요. 차량 화면에서 선납금을 바꿔 보면 차이를 바로 볼 수 있어요.' },
-    { k: /옵션/, a: '옵션을 넣은 견적은 메이트가 원하시는 옵션으로 다시 뽑아 드려요.' },
-    { k: /만기|인수|반납|연장/, a: '만기에는 반납·인수·연장 중에 고를 수 있어요. 인수할 때 내는 금액(인수가)은 금융사마다 달라서 메이트가 같이 비교해 드려요.' },
-    { k: /리스|렌트|차이|다르/, a: '가장 큰 차이는 보험과 세금이에요. 장기렌트는 보험료·자동차세가 월 납입금에 들어 있고 하·허·호 번호판을 달아요. 리스는 보험·세금을 따로 내고 일반 번호판을 써요.' },
-    { k: /주행|거리|km/, a: '1년에 타는 거리에 맞춰 1만·1.5만·2만·3만km 중에 골라요. 짧게 고르면 월 납입금이 내려가고, 약정보다 더 타면 만기에 추가 요금이 있어요.' }
-  ];
-  const QUICK = ['리스랑 렌트 뭐가 달라요?', '선납금 얼마가 유리해요?', '연 주행거리는 어떻게 정해요?', '월 납입금에 뭐가 포함돼요?', '전기차 보조금도 받나요?'];
+  // 상담은 이응 카카오톡 채널 1:1 채팅에서. 견적은 복사해서 붙여넣게 함
+  const KAKAO_CH = 'https://pf.kakao.com/_YxjxoNX/chat';
   const mateName = () => mate.n ? mate.n + ' 메이트' : '담당 메이트';
-  function pickedText() { const x = S.picked; if (!x) return ''; return `[이응 견적]\n${x.car} ${x.trim}\n${x.prod} · ${x.t}개월 · 선납 ${x.p}% · 연 ${x.k}만km\n최저 ${x.cap} 월 ${won(x.m)}원\n이 조건으로 상담 받고 싶어요.`; }
-  const mateCard = () => `<div class="mate"><div class="top"><span class="av">${esc((mate.n || '이')[0])}</span><div><b>${esc(mateName())}</b><small>전화 영업 없이 편한 방법으로 연락하세요</small></div></div>
-    ${mate.p || mate.k ? `<div class="acts">${mate.k ? `<a class="k" href="${esc(mate.k)}" target="_blank" rel="noopener" data-kakao>카톡</a>` : ''}${mate.p ? `<a href="sms:${esc(mate.p)}${S.picked ? '?&body=' + encodeURIComponent(pickedText()) : ''}">문자</a><a class="c" href="tel:${esc(mate.p)}">전화</a>` : ''}</div>` : '<small style="display:block;margin-top:10px">담당 메이트 연락처가 없는 링크예요. 링크를 보내 준 상담사에게 답장해 주세요.</small>'}</div>`;
+  function pickedText() { const x = S.picked; if (!x) return ''; return `[이응 견적]\n${x.car} ${x.trim}\n${x.prod} · ${x.t}개월 · 선납 ${x.p}% · 연 ${x.k}만km\n최저 ${x.cap} 월 ${won(x.m)}원${mate.n ? `\n담당 ${mate.n} 메이트` : ''}\n이 조건으로 상담 받고 싶어요.`; }
+  async function goKakao() {
+    if (S.picked) { try { await navigator.clipboard.writeText(pickedText()); toast('견적 내용을 복사했어요 · 카톡 채팅방에 붙여넣어 주세요'); await new Promise(r => setTimeout(r, 900)); } catch (e) {} }
+    location.href = KAKAO_CH;
+  }
   function viewChat() {
-    if (!S.chat.length) S.chat = [{ who: 'bot', t: `안녕하세요! 이응 상담 도우미 응이예요.\n리스·렌트 궁금한 건 아래 질문을 누르거나 편하게 적어 주세요.${mate.n ? `\n견적·계약은 ${mate.n} 메이트가 직접 안내해 드려요.` : ''}` }];
-    return `<div class="chat-h"><span class="av">${EUNGI('width="34" height="32"')}</span><div><b>응이</b><small><i></i>바로 답해 드려요 · 전화 영업 없음</small></div><button class="new" data-newchat>새 상담</button></div>
-      <div class="msgs">${S.chat.map(x => x.who === 'bot' ? `<div class="who">${EUNGI('width="18" height="17"')}응이</div><div class="m bot">${esc(x.t)}</div>` : x.who === 'sys' ? `<div class="m sys">${esc(x.t)}</div>` : x.who === 'quote' ? quoteCard(x.q) : x.who === 'mate' ? mateCard() : `<div class="m me">${esc(x.t)}</div>`).join('')}
-      ${S.typing ? '<div class="m bot typing" aria-label="응이가 답을 쓰는 중"><i></i><i></i><i></i></div>' : ''}</div>`;
+    const ini = esc((mate.n || '이')[0]), call = mate.p ? `<a class="call" href="tel:${esc(mate.p)}">전화</a>` : '';
+    return `<div class="chat-h"><span class="mav">${ini}</span><div><b>${esc(mateName())}</b><small><i></i>카카오톡으로 상담해 드려요</small></div>${call}</div>
+      <div class="msgs"><div class="who"><span class="mav">${ini}</span>${esc(mateName())}</div><div class="m bot">${esc(`안녕하세요, ${mate.n ? mate.n + ' 메이트' : '이응 메이트'}예요.\n차나 견적에 대해 궁금한 점은\n카카오톡으로 편하게 물어보세요.`)}</div>${S.picked ? quoteCard(S.picked) : ''}</div>`;
   }
   const quoteCard = x => `<div class="qc"><div class="eb">상담 요청한 견적</div><b>${esc(x.car)} ${esc(x.trim)}</b><p>${esc(x.prod)} · ${x.t / 12}년 · 선납 ${x.p}% · 연 ${x.k}만km</p><div class="v num">월 ${won(x.m)}원</div><p>최저 ${esc(x.cap)}</p></div>`;
-  function reply(text) {
-    if (/견적|계약|심사|금리|할인|상담|메이트|연결/.test(text)) return { t: `견적과 계약 조건은 ${mateName()}가 정확히 안내해 드려요. 아래에서 편한 방법으로 연락하세요.`, mate: 1 };
-    const f = FAQS.find(f => f.k.test(text));
-    return f ? { t: f.a } : { t: `이 부분은 제가 정확히 답하기 어려워요. ${mateName()}에게 물어보시면 바로 알려 드려요.`, mate: 1 };
-  }
-  function send(text) {
-    if (!text.trim()) return; S.chat.push({ who: 'me', t: text }); S.typing = true; render();
-    setTimeout(() => { S.typing = false; const r = reply(text); S.chat.push({ who: 'bot', t: r.t }); if (r.mate) S.chat.push({ who: 'mate' }); render(); scrollEnd(); }, 600);
-  }
-  const scrollEnd = () => { const sc = $('screen'); sc.scrollTop = sc.scrollHeight; };
-
-  // ---------- 실시간 상담: 고객 ↔ 담당 메이트 (chat.js) ----------
-  // 채팅 서버가 없으면(C = null) 위의 정해진 답 + 카톡·문자·전화 안내로 동작
-  const C = window.IeungChat;
-  const cust = (qs.get('c') || '').trim().slice(0, 20);
-  const L = { room: null, msgs: [], pend: [], unread: false, off: null, restore: '' };
-  const hhmm = iso => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-  const dayOf = iso => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
-  const addMsg = m => { if (L.msgs.some(x => x.id === m.id)) return false; L.msgs.push(m); L.msgs.sort((a, b) => a.id - b.id); return true; };
-  const readNow = () => { if (L.room) { L.unread = false; C.read(L.room.id).catch(() => {}); } };
-  function attach(room) {
-    L.room = room; if (L.off) L.off();
-    L.off = C.listen(room.id, m => {
-      if (!addMsg(m)) return;
-      if (m.sender === 'mate') { if (S.tab === 'chat' && !document.hidden && location.hash !== '#maker') readNow(); else L.unread = true; }
-      live();
-    }, r => { L.room = Object.assign({}, L.room, r); live(); });
-  }
-  async function sync() {
-    if (!C || !L.room) return;
-    try {
-      (await C.messages(L.room.id)).forEach(addMsg);
-      const r = await C.myRoom(); if (r) L.room = r;
-      L.unread = L.msgs.some(m => m.sender === 'mate' && m.created_at > L.room.customer_read_at);
-      if (L.unread && S.tab === 'chat' && !document.hidden) readNow();
-      live();
-    } catch (e) { /* 다음 동기화 때 다시 */ }
-  }
-  function live() {   // 상담 화면이 열려 있으면 다시 그리고, 아니면 탭 점만
-    if (S.tab !== 'chat' || location.hash === '#maker') return dotTab();
-    const sc = $('screen'), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 140, y = sc.scrollTop;
-    render(); if (near) scrollEnd(); else sc.scrollTop = y;
-  }
-  function dotTab() { const b = document.querySelector('.tabs [data-tab="chat"]'); if (b) b.innerHTML = '상담' + (L.unread && S.tab !== 'chat' ? '<span class="dot" aria-label="새 메시지"></span>' : ''); }
-  async function liveSend(body, kind, quote) {
-    body = String(body || '').trim(); if (!body) return;
-    const tmp = { id: 'p' + Date.now(), sender: 'customer', kind: kind || 'text', body, quote, created_at: new Date().toISOString(), pend: true };
-    L.pend.push(tmp); live(); scrollEnd();
-    try {
-      if (!L.room) attach(await C.openRoom(cust, mate.n));
-      addMsg(await C.send(L.room.id, body, kind || 'text', quote || null));
-    } catch (e) {
-      toast(/too many/.test((e && e.message) || '') ? '잠시 후 다시 보내 주세요' : '보내지 못했어요. 다시 시도해 주세요');
-      if (!kind || kind === 'text') L.restore = body;
-    }
-    L.pend = L.pend.filter(x => x !== tmp); live(); scrollEnd();
-  }
-  function viewLive() {
-    const nm = mateName(), ini = esc((mate.n || '이')[0]);
-    const call = mate.p ? `<a class="call" href="tel:${esc(mate.p)}">전화</a>` : mate.k ? `<a class="call k" href="${esc(mate.k)}" target="_blank" rel="noopener">카톡</a>` : '';
-    const all = L.msgs.concat(L.pend), mine = all.filter(m => m.sender === 'customer' && !m.pend), lastMine = mine[mine.length - 1];
-    let day = '', prev = 'mate', out = `<div class="who"><span class="mav">${ini}</span>${esc(nm)}</div><div class="m bot">${esc(`안녕하세요, ${mate.n ? mate.n + ' 메이트' : '이응 메이트'}예요.\n차나 견적에 대해 궁금한 점을 남겨 주시면 확인하고 바로 답해 드릴게요.`)}</div>`;
-    all.forEach(m => {
-      const d = dayOf(m.created_at); if (d !== day) { day = d; prev = ''; out += `<div class="day">${esc(d)}</div>`; }
-      const me = m.sender === 'customer', read = me && m === lastMine && L.room && m.created_at <= L.room.mate_read_at;
-      if (!me && prev !== 'mate') out += `<div class="who"><span class="mav">${esc((m.sender_name || mate.n || '이')[0])}</span>${esc(m.sender_name ? m.sender_name + ' 메이트' : nm)}</div>`;
-      const bub = m.kind === 'quote' && m.quote ? quoteCard(m.quote) : `<div class="m ${me ? 'me' : 'bot'}">${esc(m.body)}</div>`;
-      out += `<div class="mrow${me ? ' me' : ''}${m.pend ? ' pend' : ''}">${bub}<span class="tm">${read ? '<b>읽음</b>' : ''}${m.pend ? '보내는 중' : hhmm(m.created_at)}</span></div>`;
-      prev = m.sender;
-    });
-    return `<div class="chat-h"><span class="mav">${ini}</span><div><b>${esc(nm)}</b><small><i></i>메시지를 남기면 메이트가 답해 드려요</small></div>${call}</div>
-      <div class="msgs"><div class="m sys">상담 내용은 답변을 위해 저장돼요</div>${out}</div>`;
-  }
 
   // ---------- 상담사용 링크 만들기 (#maker) ----------
   function viewMaker() {
     return `<div class="card mk" style="margin-top:16px"><div class="h3">상담사용 링크 만들기</div>
-      <p style="font-size:13px;color:#55555A;line-height:1.6;margin-top:8px">고객에게 보낼 체험판 링크를 만들어요. 고객이 '상담받기'를 누르면 여기 넣은 연락처로 연결돼요. 입력한 내용은 이 기기에만 저장돼요.</p>
+      <p style="font-size:13px;color:#55555A;line-height:1.6;margin-top:8px">고객에게 보낼 체험판 링크를 만들어요. 입력한 내용은 이 기기에만 저장돼요.</p>
       <label>이름 (고객에게 '○○ 메이트'로 보여요)</label><input id="mn" maxlength="20" placeholder="예: 홍길동">
       <label>휴대폰</label><input id="mp" inputmode="tel" maxlength="15" placeholder="010-0000-0000">
-      <label>카카오톡 오픈채팅·채널 링크 (선택)</label><input id="mk" placeholder="https://open.kakao.com/...">
-      <label>고객 이름 (선택 · 상담 채팅에서 누구인지 보여요)</label><input id="mc" maxlength="20" placeholder="예: 김고객">
       <button class="cta" id="mgo" style="width:100%;margin:18px 0 0">링크 만들고 복사</button><div class="out" id="mout" hidden></div></div>`;
   }
   function bindMaker() {
     const saved = JSON.parse(localStorage.getItem('ieung_preopen_mate') || '{}');
-    ['n', 'p', 'k'].forEach(k => { $('m' + k).value = saved[k] || ''; });
+    ['n', 'p'].forEach(k => { $('m' + k).value = saved[k] || ''; });
     $('mgo').onclick = async () => {
-      const v = { n: $('mn').value.trim(), p: $('mp').value.trim(), k: $('mk').value.trim() };
+      const v = { n: $('mn').value.trim(), p: $('mp').value.trim() };
       if (!v.n || !v.p) return toast('이름과 휴대폰을 넣어 주세요');
-      if (v.k && !/^https:\/\/(open\.kakao\.com|pf\.kakao\.com|qr\.kakao\.com)\//.test(v.k)) return toast('카카오톡 링크 주소를 확인해 주세요');
       localStorage.setItem('ieung_preopen_mate', JSON.stringify(v));
-      const u = new URL(location.href); u.hash = ''; u.search = ''; ['n', 'p', 'k'].forEach(k => v[k] && u.searchParams.set(k, v[k]));
-      const cn = $('mc').value.trim(); if (cn) u.searchParams.set('c', cn);
+      const u = new URL(location.href); u.hash = ''; u.search = ''; ['n', 'p'].forEach(k => v[k] && u.searchParams.set(k, v[k]));
+
       const msg = '이응 정식 오픈 전에 먼저 써보실 수 있게 체험판 링크 드려요.\n원하는 차를 눌러 금융사별 월 납입금을 비교해 보시고, 궁금한 건 편하게 물어보세요!\n' + u.href;
       const o = $('mout'); o.hidden = false; o.textContent = msg;
       try { await navigator.clipboard.writeText(msg); toast('안내 글과 링크를 복사했어요'); } catch (e) { toast('아래 글을 길게 눌러 복사해 주세요'); }
@@ -427,28 +341,23 @@ footer .disc{margin-bottom:10px}
   }
   function inbar() {
     if (S.tab !== 'chat') return '';
-    if (C) return `<div class="inbar">${L.msgs.length || L.pend.length ? '' : `<div class="qk">${QUICK.map(q => `<button data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}<form id="f"><input id="msg" placeholder="메이트에게 메시지 보내기" aria-label="메시지 입력" autocomplete="off" maxlength="2000"><button class="send" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div>`;
-    return `<div class="inbar"><div class="qk">${QUICK.map(q => `<button data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div><form id="f"><input id="msg" placeholder="응이에게 물어보세요" aria-label="메시지 입력" autocomplete="off"><button class="send" aria-label="보내기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form></div>`;
+    return `<div class="inbar"><button class="kk" data-go-kakao><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3.5c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 6l-.9 3.4c-.1.3.3.6.6.4l4-2.6h1.1c5 0 9-3.1 9-7s-4-7.2-9-7.2z"/></svg>카카오톡으로 상담하기</button></div>`;
   }
+
   function render(top) {
     const sc = $('screen');
     document.querySelectorAll('.tabs .t').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab && location.hash !== '#maker'));
     if (location.hash === '#maker') { sc.innerHTML = viewMaker(); $('bottom').innerHTML = ''; bindMaker(); return; }
-    const old = $('msg'), keep = old ? { v: old.value, f: document.activeElement === old, s: old.selectionStart } : null;
-    sc.innerHTML = S.tab === 'chat' ? (C ? viewLive() : viewChat()) : S.car ? viewDetail() : viewCars();
+    sc.innerHTML = S.tab === 'chat' ? viewChat() : S.car ? viewDetail() : viewCars();
     $('bottom').innerHTML = sheet() + inbar();
-    dotTab();
     if (top) sc.scrollTop = 0;
-    const f = $('f'), inp = $('msg');
-    if (inp && (keep || L.restore)) { inp.value = L.restore || keep.v; L.restore = ''; if (keep && keep.f) { inp.focus(); try { inp.setSelectionRange(keep.s, keep.s); } catch (e) {} } }
-    if (f) f.onsubmit = e => { e.preventDefault(); const m = $('msg'), v = m.value; m.value = ''; C ? liveSend(v) : send(v); };
   }
   $('logo').innerHTML = EUNGI() + '이응';
 
   document.addEventListener('click', e => {
     const b = e.target.closest('button,a'); if (!b) return;
     const d = b.dataset;
-    if (d.tab) { if (location.hash === '#maker') history.replaceState(null, '', location.pathname + location.search); if (d.tab === 'cars' && S.tab === 'cars' && S.car) { history.back(); return; } S.tab = d.tab; render(true); if (S.tab === 'chat') { scrollEnd(); if (C && L.unread) { readNow(); dotTab(); } } return; }
+    if (d.tab) { if (location.hash === '#maker') history.replaceState(null, '', location.pathname + location.search); if (d.tab === 'cars' && S.tab === 'cars' && S.car) { history.back(); return; } S.tab = d.tab; render(true); return; }
     if (d.filter) { S.filter = d.filter; S.brand = ''; return render(true); }
     if (d.car) { S.listY = $('screen').scrollTop; history.pushState({ v: 'detail' }, ''); openCar(cars.find(c => c.id === d.car)); return; }
     if ('recent' in d) { if (swiped) return; const r = S.recents[S.ri], c = cars.find(x => x.id === r.id); S.listY = $('screen').scrollTop; history.pushState({ v: 'detail' }, ''); Object.assign(S, { lu: r.lu, trim: r.trim, t: r.t, p: r.p, k: r.k, prod: r.prod }); openCar(c, true); return; }
@@ -462,13 +371,9 @@ footer .disc{margin-bottom:10px}
     if ('ask' in d) {
       const tr = curTrim(); if (!tr) return; const l = quotes(tr, S.prod, gi());
       S.picked = l.length ? { car: S.car.name, trim: tr.n, prod: S.prod === 'rent' ? '장기렌트' : '리스', t: S.t, p: S.p, k: S.k, cap: l[0].c, m: l[0].m } : null;
-      if (C) { S.tab = 'chat'; render(); scrollEnd(); if (S.picked) liveSend(`${S.picked.car} ${S.picked.trim} 견적으로 상담 받고 싶어요`, 'quote', S.picked); return; }
-      if (S.picked) S.chat.push({ who: 'me', t: '이 견적으로 상담 받고 싶어요' }, { who: 'quote', q: S.picked }, { who: 'bot', t: `${mateName()}에게 이 견적을 보여 주시면 바로 이어서 안내해 드려요.${mate.k ? ' 카톡을 누르면 견적 내용이 복사돼요.' : ''}` }, { who: 'mate' });
-      S.tab = 'chat'; render(); scrollEnd(); return;
+      S.tab = 'chat'; render(true); goKakao(); return;
     }
-    if ('newchat' in d) { S.chat = []; S.picked = null; return render(true); }
-    if (d.say) { C ? liveSend(d.say) : send(d.say); return; }
-    if ('kakao' in d && S.picked) navigator.clipboard.writeText(pickedText()).then(() => toast('견적 내용을 복사했어요 · 카톡에 붙여넣으세요'), () => {});
+    if ('goKakao' in d) { goKakao(); return; }
   });
   document.addEventListener('change', e => {
     if (e.target.id === 'lu') { S.lu = +e.target.value; S.trim = 0; S.more = false; remember(); render(); }
@@ -494,11 +399,7 @@ footer .disc{margin-bottom:10px}
   window.addEventListener('popstate', () => { if (S.car) { S.car = null; S.data = null; S.tab = 'cars'; render(); $('screen').scrollTop = S.listY || 0; } });
   window.addEventListener('hashchange', () => render(true));
   render();
-  if (C) {
-    C.myRoom().then(r => { if (r) { attach(r); sync(); } }).catch(() => {});
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
-    setInterval(() => { if (!document.hidden) sync(); }, 30000);   // 실시간 연결이 끊겼을 때 대비
-  }
+
 })();
 </script>
 </body>
